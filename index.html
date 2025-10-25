@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ひらめきメーカー</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif}
+body{display:flex;min-height:100vh;align-items:center;justify-content:center;background:#f7f7fb;margin:0;padding:24px}
+.card{width:100%;max-width:760px;background:#fff;border-radius:12px;box-shadow:0 6px 24px rgba(15,23,42,0.08);padding:20px}
+h1{margin:0 0 8px;font-size:20px}
+p.lead{margin:0 0 16px;color:#555}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+select,input[type=text]{padding:10px;border:1px solid #e6e8f0;border-radius:8px;font-size:15px}
+button{padding:10px 14px;border-radius:10px;border:0;background:#0b69ff;color:#fff;font-weight:600;cursor:pointer}
+button.ghost{background:#eef2ff;color:#0b69ff;border:1px solid #dbe7ff}
+.output{min-height:120px;border-radius:10px;padding:18px;background:linear-gradient(180deg,#fff,#fbfdff);box-shadow:inset 0 1px 0 rgba(255,255,255,.6);display:flex;align-items:center;justify-content:center;text-align:center;font-size:20px}
+.meta{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:12px;flex-wrap:wrap}
+.small{font-size:13px;color:#666}
+.lists{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.panel{flex:1;min-width:200px;border:1px dashed #e6e8f0;padding:8px;border-radius:8px;background:#fafbfd}
+textarea{width:100%;height:96px;padding:8px;border-radius:6px;border:1px solid #e6e8f0;font-family:inherit}
+.favlist{max-height:120px;overflow:auto;margin-top:8px;padding:8px;background:#fff;border-radius:6px;border:1px solid #f0f4ff}
+.fav-item{padding:6px;border-radius:6px;margin-bottom:6px;background:#f7f9ff;border:1px solid #eef5ff;display:flex;justify-content:space-between;align-items:center}
+.actions{display:flex;gap:8px}
+@media(max-width:560px){.controls{flex-direction:column}}
+</style>
+</head>
+<body>
+<div class="card" role="main">
+<h1>ひらめきメーカー 💡</h1>
+<p class="lead">「もし〜が〜だったら？」方式でランダムなお題をポン。テーマを選んで「ひらめく！」を押そう。</p>
+
+<div class="controls">
+<select id="theme">
+<option value="random">ランダム（全部混ぜ）</option>
+<option value="food">食べ物・料理</option>
+<option value="ai">AI・テクノロジー</option>
+<option value="philosophy">哲学・抽象</option>
+<option value="smoking">禁煙・習慣ネタ</option>
+<option value="funny">シュール・面白系</option>
+</select>
+
+<button id="sparkBtn">ひらめく！</button>
+<button class="ghost" id="favoriteBtn" title="気に入ったら保存">❤ 保存</button>
+<button class="ghost" id="copyBtn" title="クリップボードにコピー">コピー</button>
+<button class="ghost" id="shareBtn" title="共有（対応端末のみ）">共有</button>
+</div>
+
+<div class="output" id="output">ここにひらめきが表示されます。さあ押してみて！</div>
+
+<div class="meta">
+<div class="small">テンプレート：<span id="currentTemplate">もし【A】が【B】だったら？</span></div>
+<div class="actions small">
+<label><input type="checkbox" id="useCustom"> カスタム単語を使う</label>
+</div>
+</div>
+
+<div class="lists">
+<div class="panel">
+<strong>主語リスト（A）</strong>
+<textarea id="listA" aria-label="主語リスト"></textarea>
+<div class="small">※ 各行1ワード。例：プルコギ、カステラ、禁煙</div>
+</div>
+
+<div class="panel">
+<strong>述語リスト（B）</strong>
+<textarea id="listB" aria-label="述語リスト"></textarea>
+<div class="small">※ 各行1フレーズ。例：宇宙の王様、詩人になった</div>
+</div>
+
+<div class="panel">
+<strong>テンプレート</strong>
+<select id="templateSelect">
+<option value="もし【A】が【B】だったら？">もし【A】が【B】だったら？</option>
+<option value="【A】が突然【B】になった世界、あなたは何をする？">【A】が突然【B】になった世界、あなたは何をする？</option>
+<option value="【A】と【B】がコラボしたらどんな商品になる？">【A】と【B】がコラボしたらどんな商品になる？</option>
+<option value="【A】が秘密裏に【B】していたら？">【A】が秘密裏に【B】していたら？</option>
+</select>
+<div class="small">テンプレートは自由に追加できます（下のテキストを編集して保存）。</div>
+</div>
+</div>
+
+<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<button class="ghost" id="resetBtn">初期単語に戻す</button>
+<button class="ghost" id="clearFav">お気に入りを全削除</button>
+<div style="flex:1"></div>
+<div class="small">お気に入り（タップで挿入）</div>
+</div>
+
+<div class="favlist" id="favList" aria-live="polite"></div>
+
+<p class="small" style="margin-top:10px">メモ：このアプリはローカル（ブラウザ）のみで動作します。公開するならReplit/Vercelに1ファイルアップロードするだけ。</p>
+</div>
+
+<script>
+(() => {
+// 初期データ
+const defaults = {
+foodA: ['プルコギ','カステラ','ラーメン','おにぎり','コーヒー'],
+foodB: ['宇宙の支配者','詩人になった','タイムトラベラー','ロボットと結婚した'],
+aiA: ['AI','ニューラルネット','チャットボット','スマートスピーカー'],
+aiB: ['眠れない夜を過ごす','恋に落ちる','人間の上司になる','ジョークを作る'],
+phA: ['自由','真理','時間','記憶'],
+phB: ['スポーツになった','歌を歌う','家具になってしまった','コインで取引される'],
+smokingA: ['禁煙','タバコ','ニコチン','吸いたい衝動'],
+smokingB: ['オリンピック種目','通貨','ペット','友情の証'],
+funnyA: ['クマ','トースト','タクシー','電気ポット'],
+funnyB: ['詩人','哲学者','DJ','忍者']
+};
+
+// elements
+const output = document.getElementById('output');
+const theme = document.getElementById('theme');
+const sparkBtn = document.getElementById('sparkBtn');
+const favoriteBtn = document.getElementById('favoriteBtn');
+const copyBtn = document.getElementById('copyBtn');
+const shareBtn = document.getElementById('shareBtn');
+const listA = document.getElementById('listA');
+const listB = document.getElementById('listB');
+const templateSelect = document.getElementById('templateSelect');
+const currentTemplate = document.getElementById('currentTemplate');
+const useCustom = document.getElementById('useCustom');
+const resetBtn = document.getElementById('resetBtn');
+const favList = document.getElementById('favList');
+const clearFav = document.getElementById('clearFav');
+
+// localStorage keys
+const KEY_A = 'hm_listA';
+const KEY_B = 'hm_listB';
+const KEY_FAV = 'hm_favs';
+const KEY_TEMPLATE = 'hm_template';
+
+// load or init
+function loadDefaults() {
+listA.value = (localStorage.getItem(KEY_A) || defaults.foodA.join('\\n'));
+listB.value = (localStorage.getItem(KEY_B) || defaults.foodB.join('\\n'));
+templateSelect.value = localStorage.getItem(KEY_TEMPLATE) || templateSelect.value;
+currentTemplate.textContent = templateSelect.value;
+renderFavs();
+}
+
+function setThemeDefaults(t) {
+// set listA/listB based on theme if user not using custom
+if (useCustom.checked) return;
+let a=[], b=[];
+switch(t){
+case 'food': a=defaults.foodA; b=defaults.foodB; break;
+case 'ai': a=defaults.aiA; b=defaults.aiB; break;
+case 'philosophy': a=defaults.phA; b=defaults.phB; break;
+case 'smoking': a=defaults.smokingA; b=defaults.smokingB; break;
+case 'funny': a=defaults.funnyA; b=defaults.funnyB; break;
+default:
+// random mix
+a = [...defaults.foodA, ...defaults.aiA, ...defaults.phA, ...defaults.smokingA, ...defaults.funnyA];
+b = [...defaults.foodB, ...defaults.aiB, ...defaults.phB, ...defaults.smokingB, ...defaults.funnyB];
+}
+listA.value = a.join('\\n');
+listB.value = b.join('\\n');
+}
+
+function pickRandom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function generate() {
+// get arrays
+const aList = (listA.value.trim() ? listA.value.split('\\n').map(s=>s.trim()).filter(Boolean) : []);
+const bList = (listB.value.trim() ? listB.value.split('\\n').map(s=>s.trim()).filter(Boolean) : []);
+if (!aList.length || !bList.length) {
+output.textContent = '主語（A）と述語（B）に少なくとも1項目ずつ入れてください。';
+return;
+}
+const tpl = templateSelect.value;
+let A = pickRandom(aList);
+let B = pickRandom(bList);
+// simple replacement
+const result = tpl.replace(/\\u3010A\\u3011|\\[A\\]/g, A).replace(/\\u3010B\\u3011|\\[B\\]/g, B)
+.replace(/【A】/g,A).replace(/【B】/g,B);
+output.textContent = result;
+}
+
+// favorites
+function getFavs(){ try{ return JSON.parse(localStorage.getItem(KEY_FAV) || '[]'); }catch(e){return []}}
+function saveFavs(arr){ localStorage.setItem(KEY_FAV, JSON.stringify(arr)); renderFavs(); }
+function renderFavs(){
+const favs = getFavs();
+favList.innerHTML = favs.length ? favs.map((t,i)=>`<div class="fav-item"><div style="flex:1">${escapeHtml(t)}</div><div style="margin-left:8px"><button class="ghost" data-use="${i}">挿入</button> <button class="ghost" data-del="${i}">削除</button></div></div>`).join('') : '<div class="small">お気に入りはまだありません。気に入ったら「❤ 保存」してね。</div>';
+// bind buttons
+favList.querySelectorAll('button[data-use]').forEach(btn=>{
+btn.onclick = ()=> {
+const idx = Number(btn.getAttribute('data-use'));
+const val = getFavs()[idx];
+output.textContent = val;
+};
+});
+favList.querySelectorAll('button[data-del]').forEach(btn=>{
+btn.onclick = ()=> {
+const idx = Number(btn.getAttribute('data-del'));
+const arr = getFavs(); arr.splice(idx,1); saveFavs(arr);
+};
+});
+}
+
+function escapeHtml(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// events
+sparkBtn.onclick = ()=> {
+generate();
+};
+templateSelect.onchange = ()=>{
+currentTemplate.textContent = templateSelect.value;
+localStorage.setItem(KEY_TEMPLATE, templateSelect.value);
+};
+favoriteBtn.onclick = ()=>{
+const text = output.textContent.trim();
+if (!text) return;
+const favs = getFavs();
+if (!favs.includes(text)) {
+favs.unshift(text);
+if (favs.length>40) favs.pop();
+saveFavs(favs);
+}
+};
+copyBtn.onclick = async ()=>{
+try{
+await navigator.clipboard.writeText(output.textContent);
+copyBtn.textContent = 'コピー済み';
+setTimeout(()=>copyBtn.textContent='コピー',1200);
+}catch(e){
+alert('コピーに失敗しました。ブラウザの許可を確認してください。');
+}
+};
+shareBtn.onclick = async ()=>{
+const text = output.textContent;
+if (navigator.share) {
+try {
+await navigator.share({text});
+} catch(e){}
+} else {
+alert('この端末はネイティブ共有に対応していません。コピーしてシェアしてください。');
+}
+};
+resetBtn.onclick = ()=>{
+localStorage.removeItem(KEY_A);
+localStorage.removeItem(KEY_B);
+loadDefaults();
+};
+clearFav.onclick = ()=>{
+if(confirm('お気に入りを全て削除しますか？')){ localStorage.removeItem(KEY_FAV); renderFavs(); }
+};
+
+// save custom lists when edited
+listA.oninput = ()=> { localStorage.setItem(KEY_A, listA.value); };
+listB.oninput = ()=> { localStorage.setItem(KEY_B, listB.value); };
+
+// theme change sets sensible defaults unless user chose custom
+theme.onchange = ()=> {
+setThemeDefaults(theme.value);
+};
+
+useCustom.onchange = ()=> {
+if (!useCustom.checked) {
+setThemeDefaults(theme.value);
+}
+};
+
+// init
+loadDefaults();
+
+// prefill initial lists if empty
+if(!listA.value.trim() || !listB.value.trim()){
+setThemeDefaults('random');
+}
+
+// keyboard: space to spark
+window.addEventListener('keydown', (e)=> {
+if (e.code === 'Space' && document.activeElement.tagName !== 'TEXTAREA' && document.activeElement.tagName !== 'INPUT') {
+e.preventDefault();
+generate();
+}
+});
+
+// small helper: generate one at load for demo
+setTimeout(()=>{ generate(); }, 300);
+})();
+</script>
+</body>
+</html>
